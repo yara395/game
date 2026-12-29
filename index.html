@@ -8,7 +8,7 @@
 body { /* # Styles the whole page. */
   margin: 0; /* # Removes the browser's default outer spacing. */
   padding: 24px; /* # Adds breathing room around the page content. */
-  background-color: #fff1c1; /* # Gives the page a sunny yellow background. */
+  background: linear-gradient(135deg, #fff1c1, #ffd6e7, #d9f7ff); /* # Adds a cheerful yellow-pink-blue page gradient. */
   color: #442c6e; /* # Uses dark purple text for good contrast. */
   font-family: Arial, sans-serif; /* # Uses a clean, easy-to-read font. */
   text-align: center; /* # Centers the heading and page text. */
@@ -16,21 +16,65 @@ body { /* # Styles the whole page. */
 h1 { /* # Styles the game title. */
   color: #ff5c8a; /* # Makes the title bright pink. */
 } /* # Ends the title styles. */
+#game-wrap { /* # Holds the canvas and its game-over message. */
+  position: relative; /* # Lets the message sit over the canvas. */
+  width: 600px; /* # Matches the canvas's original width. */
+  max-width: 100%; /* # Fits the wrapper on narrow screens. */
+  margin: 20px auto; /* # Centers the game area. */
+} /* # Ends the game wrapper styles. */
 canvas { /* # Styles the game drawing area. */
   display: block; /* # Lets the canvas sit centered on its own line. */
+  width: 100%; /* # Fills the wrapper's available width. */
   max-width: 100%; /* # Keeps the canvas inside its page column on narrow screens. */
   height: auto; /* # Keeps the canvas proportions when it gets smaller. */
-  margin: 20px auto; /* # Centers the canvas and adds space around it. */
+  box-sizing: border-box; /* # Includes the border in the canvas's displayed width. */
+  margin: 0 auto; /* # Centers the canvas inside its wrapper. */
   touch-action: none; /* # Lets a finger drag the basket without scrolling the page. */
   background: linear-gradient(#8be0ff, #d9f7ff); /* # Gives the game a bright sky-blue background. */
   border: 4px solid #7655e8; /* # Adds a vivid purple outline. */
   border-radius: 12px; /* # Rounds the canvas corners. */
 } /* # Ends the canvas styles. */
-#score { /* # Styles the score display. */
+#score, #high-score { /* # Styles both score displays. */
+  display: inline-block; /* # Lets each score look like a small badge. */
+  margin: 8px; /* # Adds space between the score badges. */
+  padding: 8px 14px; /* # Adds room around each score. */
+  border-radius: 999px; /* # Makes each score badge rounded. */
+  font-size: 1.15rem; /* # Makes the scores easy to read. */
+  font-weight: bold; /* # Makes the score text stand out. */
+} /* # Ends the shared score styles. */
+#score { /* # Styles the current score badge. */
+  background-color: #d7f4ff; /* # Gives the current score a pale blue background. */
   color: #6842c2; /* # Makes the score purple. */
-  font-size: 1.25rem; /* # Makes the score easier to notice. */
-  font-weight: bold; /* # Makes the score text thicker. */
 } /* # Ends the score styles. */
+#high-score { /* # Styles the saved high-score badge. */
+  background-color: #ffe0ef; /* # Gives the high score a pale pink background. */
+  color: #b83280; /* # Makes the high score bright plum. */
+} /* # Ends the high-score styles. */
+#game-over-message { /* # Styles the message shown after a miss. */
+  position: absolute; /* # Places the message over the canvas. */
+  top: 50%; /* # Moves the message to the canvas's vertical center. */
+  left: 50%; /* # Moves the message to the canvas's horizontal center. */
+  padding: 12px 24px; /* # Adds space around the message. */
+  border: 3px solid #ff5c8a; /* # Adds a bright pink outline. */
+  border-radius: 18px; /* # Rounds the message box. */
+  background: linear-gradient(135deg, #fff1c1, #ffd6e7); /* # Gives the message a colorful background. */
+  box-shadow: 0 8px 20px rgba(68, 44, 110, 0.25); /* # Adds a soft shadow. */
+  color: #c1121f; /* # Makes the lose text deep red. */
+  font-size: clamp(1.5rem, 6vw, 2.4rem); /* # Keeps the message readable on phones. */
+  font-weight: 900; /* # Makes the lose text extra bold. */
+  white-space: nowrap; /* # Keeps the message on one line. */
+  pointer-events: none; /* # Lets pointer input pass through the message. */
+  transform: translate(-50%, -50%); /* # Centers the message on its position. */
+  animation: lose-pop 500ms ease-out both; /* # Makes the message pop into view. */
+} /* # Ends the game-over message styles. */
+@keyframes lose-pop { /* # Defines the message's entrance animation. */
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); } /* # Starts small and invisible. */
+  70% { opacity: 1; transform: translate(-50%, -50%) scale(1.12); } /* # Pops slightly past its final size. */
+  100% { opacity: 1; transform: translate(-50%, -50%) scale(1); } /* # Settles at normal size. */
+} /* # Ends the pop animation. */
+@media (prefers-reduced-motion: reduce) { /* # Respects users who prefer less animation. */
+  #game-over-message { animation: none; } /* # Shows the message without motion. */
+} /* # Ends the reduced-motion rule. */
 #restart { /* # Styles the try-again button. */
   padding: 10px 18px; /* # Makes the button comfortable to click. */
   border: 0; /* # Removes the default button border. */
@@ -49,21 +93,29 @@ canvas { /* # Styles the game drawing area. */
 <body> <!-- # Starts the content that people see on the page. -->
 <h1>Basket Catch</h1> <!-- # Displays the main heading. -->
 <p>Use the arrow keys, or touch and drag in the game area, to move the basket and catch the fruit.</p> <!-- # Explains keyboard and touch controls. -->
+<div id="game-wrap"> <!-- # Groups the game canvas and lose message. -->
 <canvas id="game" width="600" height="400"></canvas> <!-- # Makes a named drawing area, 600 by 400 pixels. -->
+<div id="game-over-message" hidden>YOU LOSE!</div> <!-- # Shows an animated message after a miss. -->
+</div> <!-- # Ends the game wrapper. -->
 <p id="score">Score: 0</p> <!-- # Shows how many fruits have been caught. -->
+<p id="high-score">Best: 0</p> <!-- # Shows the best score saved in this browser. -->
 <button id="restart" type="button" hidden>Try again</button> <!-- # Provides a button to restart after losing. -->
 <!-- # The next line starts the JavaScript section. -->
 <script>
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 const scoreDisplay = document.getElementById("score"); // # Finds the score text on the page.
+const highScoreDisplay = document.getElementById("high-score"); // # Finds the high-score text on the page.
+const gameOverMessage = document.getElementById("game-over-message"); // # Finds the animated lose message.
 const restartButton = document.getElementById("restart"); // # Finds the restart button.
 let basketX = 250; // # Stores the basket's starting horizontal position.
 let fruitY = 60; // # Stores the fruit's starting vertical position.
 let fruitX = 12 + Math.random() * (canvas.width - 24); // # Randomly positions the fruit horizontally within the canvas.
 let score = 0; // # Stores how many fruits have been caught.
+let bestScore = Number(localStorage.getItem("basketCatchBestScore")) || 0; // # Loads this browser's saved high score.
 let gameOver = false; // # Tracks whether the game has ended.
 let isDraggingBasket = false; // # Tracks whether a finger or mouse is dragging the basket.
+highScoreDisplay.textContent = "Best: " + bestScore; // # Displays the saved high score.
 function drawBasket() { // # Defines a function to draw the basket.
   ctx.fillStyle = "#ff9f43"; // # Sets the basket color to bright orange.
   ctx.fillRect(basketX - 10, 330, 120, 10); // # Draws a rectangle: left, top, width, height.
@@ -115,6 +167,11 @@ function gameLoop() { // # Starts the repeating animation.
   if (fruitY + 12 >= 330 && fruitX >= basketX && fruitX <= basketX + 100) { // # Checks whether fruit reaches the basket opening.
     score = score + 1; // # Adds one point for a catch.
     scoreDisplay.textContent = "Score: " + score; // # Updates the score shown on the page.
+    if (score > bestScore) { // # Checks whether this is a new high score.
+      bestScore = score; // # Saves the new high score in memory.
+      highScoreDisplay.textContent = "Best: " + bestScore; // # Updates the high-score badge.
+      localStorage.setItem("basketCatchBestScore", String(bestScore)); // # Saves the high score in this browser.
+    } // # Ends the high-score check.
     fruitY = -12; // # Places the caught fruit above the canvas.
     fruitX = 12 + Math.random() * (canvas.width - 24); // # Chooses a new horizontal position.
   } else if (fruitY - 12 > canvas.height) { // # Checks whether the fruit missed and passed the bottom.
@@ -122,10 +179,7 @@ function gameLoop() { // # Starts the repeating animation.
   }
   drawBasket(); // # Draws the basket and fruit again.
   if (gameOver) { // # Checks whether to show the game-over message.
-    ctx.fillStyle = "#c1121f"; // # Sets the message color to deep red.
-    ctx.font = "bold 36px Arial"; // # Sets a large, bold font.
-    ctx.textAlign = "center"; // # Centers the message horizontally.
-    ctx.fillText("YOU LOSE", canvas.width / 2, canvas.height / 2); // # Shows the message in the middle of the canvas.
+    gameOverMessage.hidden = false; // # Shows the animated message over the canvas.
     restartButton.hidden = false; // # Shows the restart button after losing.
     return; // # Stops the animation after showing the message.
   }
@@ -163,6 +217,7 @@ restartButton.addEventListener("click", function() { // # Restarts the game when
   fruitY = 60; // # Places the fruit near the top again.
   fruitX = 12 + Math.random() * (canvas.width - 24); // # Chooses a new random fruit position.
   gameOver = false; // # Marks the game as active again.
+  gameOverMessage.hidden = true; // # Hides the lose message for the new game.
   restartButton.hidden = true; // # Hides the button while playing.
   gameLoop(); // # Starts the animation again.
 }); // # Ends the restart-button listener.
