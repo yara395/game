@@ -1,0 +1,145 @@
+<!doctype html> <!-- # Tells the browser to use the modern HTML standard. -->
+<html lang="en"> <!-- # Starts the page and tells the browser its language is English. -->
+<head> <!-- # Starts page information that is not shown in the main page area. -->
+<meta charset="UTF-8"> <!-- # Lets the page display common letters and symbols correctly. -->
+<meta name="viewport" content="width=device-width, initial-scale=1.0"> <!-- # Helps the page fit different screen sizes. -->
+<title>Basket Catch</title> <!-- # Sets the text shown in the browser tab. -->
+<style>
+body { /* # Styles the whole page. */
+  margin: 0; /* # Removes the browser's default outer spacing. */
+  padding: 24px; /* # Adds breathing room around the page content. */
+  background-color: #fff1c1; /* # Gives the page a sunny yellow background. */
+  color: #442c6e; /* # Uses dark purple text for good contrast. */
+  font-family: Arial, sans-serif; /* # Uses a clean, easy-to-read font. */
+  text-align: center; /* # Centers the heading and page text. */
+} /* # Ends the page styles. */
+h1 { /* # Styles the game title. */
+  color: #ff5c8a; /* # Makes the title bright pink. */
+} /* # Ends the title styles. */
+canvas { /* # Styles the game drawing area. */
+  display: block; /* # Lets the canvas sit centered on its own line. */
+  max-width: 100%; /* # Keeps the canvas inside its page column on narrow screens. */
+  height: auto; /* # Keeps the canvas proportions when it gets smaller. */
+  margin: 20px auto; /* # Centers the canvas and adds space around it. */
+  background: linear-gradient(#8be0ff, #d9f7ff); /* # Gives the game a bright sky-blue background. */
+  border: 4px solid #7655e8; /* # Adds a vivid purple outline. */
+  border-radius: 12px; /* # Rounds the canvas corners. */
+} /* # Ends the canvas styles. */
+#score { /* # Styles the score display. */
+  color: #6842c2; /* # Makes the score purple. */
+  font-size: 1.25rem; /* # Makes the score easier to notice. */
+  font-weight: bold; /* # Makes the score text thicker. */
+} /* # Ends the score styles. */
+#restart { /* # Styles the try-again button. */
+  padding: 10px 18px; /* # Makes the button comfortable to click. */
+  border: 0; /* # Removes the default button border. */
+  border-radius: 999px; /* # Gives the button rounded ends. */
+  background-color: #ff6b6b; /* # Makes the button coral red. */
+  color: white; /* # Keeps the button text easy to read. */
+  font: inherit; /* # Matches the page's font. */
+  font-weight: bold; /* # Makes the button label stand out. */
+  cursor: pointer; /* # Shows that the button can be clicked. */
+} /* # Ends the button styles. */
+#restart:hover { /* # Styles the button while the pointer is over it. */
+  background-color: #e94f79; /* # Darkens the button on hover. */
+} /* # Ends the hover styles. */
+</style> <!-- # Ends the page styling rules. -->
+</head> <!-- # Ends the page information section. -->
+<body> <!-- # Starts the content that people see on the page. -->
+<h1>Basket Catch</h1> <!-- # Displays the main heading. -->
+<p>Welcome to Basket Catch! Use the right and left arrow keys to move the basket and catch the falling fruit. Try not to let any fruit fall!</p> <!-- # Displays a paragraph of text. -->
+<canvas id="game" width="600" height="400"></canvas> <!-- # Makes a named drawing area, 600 by 400 pixels. -->
+<p id="score">Score: 0</p> <!-- # Shows how many fruits have been caught. -->
+<button id="restart" type="button" hidden>Try again</button> <!-- # Provides a button to restart after losing. -->
+<!-- # The next line starts the JavaScript section. -->
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const scoreDisplay = document.getElementById("score"); // # Finds the score text on the page.
+const restartButton = document.getElementById("restart"); // # Finds the restart button.
+let basketX = 250; // # Stores the basket's starting horizontal position.
+let fruitY = 60; // # Stores the fruit's starting vertical position.
+let fruitX = 12 + Math.random() * (canvas.width - 24); // # Randomly positions the fruit horizontally within the canvas.
+let score = 0; // # Stores how many fruits have been caught.
+let gameOver = false; // # Tracks whether the game has ended.
+function drawBasket() { // # Defines a function to draw the basket.
+  ctx.fillStyle = "#ff9f43"; // # Sets the basket color to bright orange.
+  ctx.fillRect(basketX - 10, 330, 120, 10); // # Draws a rectangle: left, top, width, height.
+  ctx.beginPath(); // # Starts drawing a new shape.
+  ctx.moveTo(basketX, 340); // # Places the pen at the upper-left corner.
+ctx.lineTo(basketX + 100, 340); // # Draws to the upper-right corner.
+ctx.lineTo(basketX + 80, 375); // # Draws down to the lower-right corner.
+ctx.lineTo(basketX + 20, 375); // # Draws to the lower-left corner.
+ctx.closePath(); // # Connects back to the starting corner.
+ctx.fill(); // # Fills the shape with the current orange color.
+ctx.strokeStyle = "#fff8e7"; // # Sets the net lines to warm white.
+ctx.lineWidth = 2; // # Makes each net line two pixels thick.
+ctx.beginPath(); // # Starts drawing the net pattern.
+ctx.moveTo(basketX + 20, 340); // # Starts the first slanted net line.
+ctx.lineTo(basketX + 30, 375); // # Draws it down to the basket's bottom edge.
+ctx.moveTo(basketX + 40, 340); // # Starts the second slanted net line.
+ctx.lineTo(basketX + 43, 375); // # Draws it down to the basket's bottom edge.
+ctx.moveTo(basketX + 60, 340); // # Starts the third slanted net line.
+ctx.lineTo(basketX + 57, 375); // # Draws it down to the basket's bottom edge.
+ctx.moveTo(basketX + 80, 340); // # Starts the fourth slanted net line.
+ctx.lineTo(basketX + 70, 375); // # Draws it down to the basket's bottom edge.
+ctx.moveTo(basketX + 6, 350); // # Starts the first crosswise net line.
+ctx.lineTo(basketX + 94, 350); // # Draws it across the basket.
+ctx.moveTo(basketX + 12, 360); // # Starts the second crosswise net line.
+ctx.lineTo(basketX + 88, 360); // # Draws it across the basket.
+ctx.moveTo(basketX + 18, 370); // # Starts the third crosswise net line.
+ctx.lineTo(basketX + 82, 370); // # Draws it across the basket.
+ctx.stroke(); // # Draws all the white net lines.
+ctx.fillStyle = "#ff4d6d"; // # Changes the fruit color to bright pink-red.
+ctx.beginPath(); // # Starts drawing the fruit's circular shape.
+ctx.arc(fruitX, fruitY, 12, 0, Math.PI * 2); // # Draws a circle centered at (fruitX, fruitY) with radius 12.
+ctx.fill(); // # Fills the circle red.
+} // # Ends the basket-drawing function.
+function gameLoop() { // # Starts the repeating animation.
+  ctx.clearRect(0, 0, canvas.width, canvas.height); // # Erases the previous picture.
+  fruitY = fruitY + 2; // # Moves the fruit down.
+  if (fruitY + 12 >= 330 && fruitX >= basketX && fruitX <= basketX + 100) { // # Checks whether fruit reaches the basket opening.
+    score = score + 1; // # Adds one point for a catch.
+    scoreDisplay.textContent = "Score: " + score; // # Updates the score shown on the page.
+    fruitY = -12; // # Places the caught fruit above the canvas.
+    fruitX = 12 + Math.random() * (canvas.width - 24); // # Chooses a new horizontal position.
+  } else if (fruitY - 12 > canvas.height) { // # Checks whether the fruit missed and passed the bottom.
+    gameOver = true; // # Ends the game after a miss.
+  }
+  drawBasket(); // # Draws the basket and fruit again.
+  if (gameOver) { // # Checks whether to show the game-over message.
+    ctx.fillStyle = "#c1121f"; // # Sets the message color to deep red.
+    ctx.font = "bold 36px Arial"; // # Sets a large, bold font.
+    ctx.textAlign = "center"; // # Centers the message horizontally.
+    ctx.fillText("YOU LOSE", canvas.width / 2, canvas.height / 2); // # Shows the message in the middle of the canvas.
+    restartButton.hidden = false; // # Shows the restart button after losing.
+    return; // # Stops the animation after showing the message.
+  }
+  requestAnimationFrame(gameLoop); // # Repeats the animation next frame.
+} // # Ends the animation function.
+gameLoop(); // # Starts the animation.
+window.addEventListener("keydown", function(event) { // # Listen for a key press.
+  if (gameOver) { return; } // # Ignore movement keys after the game ends.
+  if (event.key === "ArrowLeft") { // # Check whether the left arrow was pressed.
+    basketX = Math.max(10, basketX - 20); // # Move left without crossing the canvas edge.
+    ctx.clearRect(0, 0, canvas.width, canvas.height); // # Erase the old drawing.
+    drawBasket(); // # Draw the basket at its new position.
+  } else if (event.key === "ArrowRight") { // # Otherwise, check whether the right arrow was pressed.
+    basketX = Math.min(canvas.width - 110, basketX + 20); // # Move right without crossing the canvas edge.
+    ctx.clearRect(0, 0, canvas.width, canvas.height); // # Erase the old drawing.
+    drawBasket(); // # Draw the basket at its new position.
+  } // # End the arrow-key checks.
+}); // # End the keyboard listener.
+restartButton.addEventListener("click", function() { // # Restarts the game when the button is clicked.
+  score = 0; // # Resets the score.
+  scoreDisplay.textContent = "Score: 0"; // # Shows the reset score.
+  basketX = 250; // # Moves the basket back to its starting position.
+  fruitY = 60; // # Places the fruit near the top again.
+  fruitX = 12 + Math.random() * (canvas.width - 24); // # Chooses a new random fruit position.
+  gameOver = false; // # Marks the game as active again.
+  restartButton.hidden = true; // # Hides the button while playing.
+  gameLoop(); // # Starts the animation again.
+}); // # Ends the restart-button listener.
+</script> <!-- # This line ends the JavaScript section. -->
+</body> <!-- # Ends the visible page content. -->
+</html> <!-- # Ends the whole HTML page. -->
