@@ -92,7 +92,7 @@ canvas { /* # Styles the game drawing area. */
 </head> <!-- # Ends the page information section. -->
 <body> <!-- # Starts the content that people see on the page. -->
 <h1>Basket Catch</h1> <!-- # Displays the main heading. -->
-<p>Use the arrow keys, or touch and drag in the game area, to move the basket and catch the fruit.</p> <!-- # Explains keyboard and touch controls. -->
+<p>Use the arrow keys, or touch and drag in the game area, to catch fruit. Catch 10 to unlock a second fruit!</p> <!-- # Explains controls and the new challenge. -->
 <div id="game-wrap"> <!-- # Groups the game canvas and lose message. -->
 <canvas id="game" width="600" height="400"></canvas> <!-- # Makes a named drawing area, 600 by 400 pixels. -->
 <div id="game-over-message" hidden>YOU LOSE!</div> <!-- # Shows an animated message after a miss. -->
@@ -109,8 +109,10 @@ const highScoreDisplay = document.getElementById("high-score"); // # Finds the h
 const gameOverMessage = document.getElementById("game-over-message"); // # Finds the animated lose message.
 const restartButton = document.getElementById("restart"); // # Finds the restart button.
 let basketX = 250; // # Stores the basket's starting horizontal position.
-let fruitY = 60; // # Stores the fruit's starting vertical position.
-let fruitX = 12 + Math.random() * (canvas.width - 24); // # Randomly positions the fruit horizontally within the canvas.
+function randomFruitX() { // # Chooses a fruit position that stays inside the canvas.
+  return 12 + Math.random() * (canvas.width - 24); // # Leaves room for the fruit's radius.
+} // # Ends the random-position function.
+const fruits = [{ x: randomFruitX(), y: 60 }]; // # Starts the game with one fruit.
 let score = 0; // # Stores how many fruits have been caught.
 let bestScore = Number(localStorage.getItem("basketCatchBestScore")) || 0; // # Loads this browser's saved high score.
 let gameOver = false; // # Tracks whether the game has ended.
@@ -145,9 +147,11 @@ ctx.moveTo(basketX + 18, 370); // # Starts the third crosswise net line.
 ctx.lineTo(basketX + 82, 370); // # Draws it across the basket.
 ctx.stroke(); // # Draws all the white net lines.
 ctx.fillStyle = "#ff4d6d"; // # Changes the fruit color to bright pink-red.
-ctx.beginPath(); // # Starts drawing the fruit's circular shape.
-ctx.arc(fruitX, fruitY, 12, 0, Math.PI * 2); // # Draws a circle centered at (fruitX, fruitY) with radius 12.
-ctx.fill(); // # Fills the circle red.
+for (const fruit of fruits) { // # Draws every fruit currently in the game.
+  ctx.beginPath(); // # Starts drawing this fruit's circular shape.
+  ctx.arc(fruit.x, fruit.y, 12, 0, Math.PI * 2); // # Draws the fruit at its own position.
+  ctx.fill(); // # Fills this fruit red.
+} // # Ends the fruit-drawing loop.
 } // # Ends the basket-drawing function.
 function moveBasketTo(nextX) { // # Moves the basket to a requested horizontal position.
   if (gameOver) { return; } // # Prevents movement after losing.
@@ -163,19 +167,24 @@ function moveBasketToPointer(event) { // # Converts a touch or mouse position to
 } // # Ends the pointer-position function.
 function gameLoop() { // # Starts the repeating animation.
   ctx.clearRect(0, 0, canvas.width, canvas.height); // # Erases the previous picture.
-  fruitY = fruitY + 2; // # Moves the fruit down.
-  if (fruitY + 12 >= 330 && fruitX >= basketX && fruitX <= basketX + 100) { // # Checks whether fruit reaches the basket opening.
-    score = score + 1; // # Adds one point for a catch.
-    scoreDisplay.textContent = "Score: " + score; // # Updates the score shown on the page.
-    if (score > bestScore) { // # Checks whether this is a new high score.
-      bestScore = score; // # Saves the new high score in memory.
-      highScoreDisplay.textContent = "Best: " + bestScore; // # Updates the high-score badge.
-      localStorage.setItem("basketCatchBestScore", String(bestScore)); // # Saves the high score in this browser.
-    } // # Ends the high-score check.
-    fruitY = -12; // # Places the caught fruit above the canvas.
-    fruitX = 12 + Math.random() * (canvas.width - 24); // # Chooses a new horizontal position.
-  } else if (fruitY - 12 > canvas.height) { // # Checks whether the fruit missed and passed the bottom.
-    gameOver = true; // # Ends the game after a miss.
+  for (const fruit of fruits) { // # Updates each fruit independently.
+    fruit.y = fruit.y + 2; // # Moves this fruit down.
+    if (fruit.y + 12 >= 330 && fruit.x >= basketX && fruit.x <= basketX + 100) { // # Checks whether it reaches the basket opening.
+      score = score + 1; // # Adds one point for a catch.
+      scoreDisplay.textContent = "Score: " + score; // # Updates the score shown on the page.
+      if (score > bestScore) { // # Checks whether this is a new high score.
+        bestScore = score; // # Saves the new high score in memory.
+        highScoreDisplay.textContent = "Best: " + bestScore; // # Updates the high-score badge.
+        localStorage.setItem("basketCatchBestScore", String(bestScore)); // # Saves the high score in this browser.
+      } // # Ends the high-score check.
+      fruit.y = -12; // # Sends the caught fruit back above the canvas.
+      fruit.x = randomFruitX(); // # Chooses a new horizontal position for it.
+    } else if (fruit.y - 12 > canvas.height) { // # Checks whether this fruit missed and passed the bottom.
+      gameOver = true; // # Ends the game after a miss.
+    }
+  } // # Ends the fruit-update loop.
+  if (!gameOver && score >= 10 && fruits.length === 1) { // # Unlocks a second fruit after 10 catches.
+    fruits.push({ x: randomFruitX(), y: -120 }); // # Starts it higher so it falls later than the first.
   }
   drawBasket(); // # Draws the basket and fruit again.
   if (gameOver) { // # Checks whether to show the game-over message.
@@ -214,8 +223,9 @@ restartButton.addEventListener("click", function() { // # Restarts the game when
   score = 0; // # Resets the score.
   scoreDisplay.textContent = "Score: 0"; // # Shows the reset score.
   basketX = 250; // # Moves the basket back to its starting position.
-  fruitY = 60; // # Places the fruit near the top again.
-  fruitX = 12 + Math.random() * (canvas.width - 24); // # Chooses a new random fruit position.
+  fruits.length = 1; // # Removes the second fruit for the new game.
+  fruits[0].y = 60; // # Places the first fruit near the top again.
+  fruits[0].x = randomFruitX(); // # Chooses a new random position for the first fruit.
   gameOver = false; // # Marks the game as active again.
   gameOverMessage.hidden = true; // # Hides the lose message for the new game.
   restartButton.hidden = true; // # Hides the button while playing.
