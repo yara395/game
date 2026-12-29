@@ -21,6 +21,7 @@ canvas { /* # Styles the game drawing area. */
   max-width: 100%; /* # Keeps the canvas inside its page column on narrow screens. */
   height: auto; /* # Keeps the canvas proportions when it gets smaller. */
   margin: 20px auto; /* # Centers the canvas and adds space around it. */
+  touch-action: none; /* # Lets a finger drag the basket without scrolling the page. */
   background: linear-gradient(#8be0ff, #d9f7ff); /* # Gives the game a bright sky-blue background. */
   border: 4px solid #7655e8; /* # Adds a vivid purple outline. */
   border-radius: 12px; /* # Rounds the canvas corners. */
@@ -47,7 +48,7 @@ canvas { /* # Styles the game drawing area. */
 </head> <!-- # Ends the page information section. -->
 <body> <!-- # Starts the content that people see on the page. -->
 <h1>Basket Catch</h1> <!-- # Displays the main heading. -->
-<p>Welcome to Basket Catch! Use the right and left arrow keys to move the basket and catch the falling fruit. Try not to let any fruit fall!</p> <!-- # Displays a paragraph of text. -->
+<p>Use the arrow keys, or touch and drag in the game area, to move the basket and catch the fruit.</p> <!-- # Explains keyboard and touch controls. -->
 <canvas id="game" width="600" height="400"></canvas> <!-- # Makes a named drawing area, 600 by 400 pixels. -->
 <p id="score">Score: 0</p> <!-- # Shows how many fruits have been caught. -->
 <button id="restart" type="button" hidden>Try again</button> <!-- # Provides a button to restart after losing. -->
@@ -62,6 +63,7 @@ let fruitY = 60; // # Stores the fruit's starting vertical position.
 let fruitX = 12 + Math.random() * (canvas.width - 24); // # Randomly positions the fruit horizontally within the canvas.
 let score = 0; // # Stores how many fruits have been caught.
 let gameOver = false; // # Tracks whether the game has ended.
+let isDraggingBasket = false; // # Tracks whether a finger or mouse is dragging the basket.
 function drawBasket() { // # Defines a function to draw the basket.
   ctx.fillStyle = "#ff9f43"; // # Sets the basket color to bright orange.
   ctx.fillRect(basketX - 10, 330, 120, 10); // # Draws a rectangle: left, top, width, height.
@@ -95,6 +97,18 @@ ctx.beginPath(); // # Starts drawing the fruit's circular shape.
 ctx.arc(fruitX, fruitY, 12, 0, Math.PI * 2); // # Draws a circle centered at (fruitX, fruitY) with radius 12.
 ctx.fill(); // # Fills the circle red.
 } // # Ends the basket-drawing function.
+function moveBasketTo(nextX) { // # Moves the basket to a requested horizontal position.
+  if (gameOver) { return; } // # Prevents movement after losing.
+  basketX = Math.max(10, Math.min(canvas.width - 110, nextX)); // # Keeps the basket inside the canvas.
+  ctx.clearRect(0, 0, canvas.width, canvas.height); // # Erases the old drawing.
+  drawBasket(); // # Draws the basket in its new position.
+} // # Ends the basket movement function.
+function moveBasketToPointer(event) { // # Converts a touch or mouse position to canvas coordinates.
+  const bounds = canvas.getBoundingClientRect(); // # Gets the canvas position and displayed size.
+  const scale = canvas.width / canvas.clientWidth; // # Converts screen pixels to canvas pixels.
+  const pointerX = (event.clientX - bounds.left - canvas.clientLeft) * scale; // # Finds the pointer's canvas position.
+  moveBasketTo(pointerX - 50); // # Centers the basket under the pointer.
+} // # Ends the pointer-position function.
 function gameLoop() { // # Starts the repeating animation.
   ctx.clearRect(0, 0, canvas.width, canvas.height); // # Erases the previous picture.
   fruitY = fruitY + 2; // # Moves the fruit down.
@@ -121,15 +135,27 @@ gameLoop(); // # Starts the animation.
 window.addEventListener("keydown", function(event) { // # Listen for a key press.
   if (gameOver) { return; } // # Ignore movement keys after the game ends.
   if (event.key === "ArrowLeft") { // # Check whether the left arrow was pressed.
-    basketX = Math.max(10, basketX - 20); // # Move left without crossing the canvas edge.
-    ctx.clearRect(0, 0, canvas.width, canvas.height); // # Erase the old drawing.
-    drawBasket(); // # Draw the basket at its new position.
+    moveBasketTo(basketX - 20); // # Moves the basket left.
   } else if (event.key === "ArrowRight") { // # Otherwise, check whether the right arrow was pressed.
-    basketX = Math.min(canvas.width - 110, basketX + 20); // # Move right without crossing the canvas edge.
-    ctx.clearRect(0, 0, canvas.width, canvas.height); // # Erase the old drawing.
-    drawBasket(); // # Draw the basket at its new position.
+    moveBasketTo(basketX + 20); // # Moves the basket right.
   } // # End the arrow-key checks.
 }); // # End the keyboard listener.
+canvas.addEventListener("pointerdown", function(event) { // # Starts touch or mouse control.
+  if (gameOver) { return; } // # Ignores pointer input after losing.
+  isDraggingBasket = true; // # Marks the basket as being dragged.
+  canvas.setPointerCapture(event.pointerId); // # Keeps receiving pointer movement during a drag.
+  moveBasketToPointer(event); // # Moves the basket to the starting touch position.
+}); // # Ends the pointer-start listener.
+canvas.addEventListener("pointermove", function(event) { // # Tracks a finger or mouse while it moves.
+  if (isDraggingBasket) { moveBasketToPointer(event); } // # Moves the basket while dragging.
+}); // # Ends the pointer-move listener.
+canvas.addEventListener("pointerup", function(event) { // # Stops dragging when touch or mouse is released.
+  isDraggingBasket = false; // # Marks the drag as finished.
+  if (canvas.hasPointerCapture(event.pointerId)) { canvas.releasePointerCapture(event.pointerId); } // # Releases pointer control.
+}); // # Ends the pointer-release listener.
+canvas.addEventListener("pointercancel", function() { // # Stops dragging if the browser cancels pointer input.
+  isDraggingBasket = false; // # Marks the drag as finished.
+}); // # Ends the pointer-cancel listener.
 restartButton.addEventListener("click", function() { // # Restarts the game when the button is clicked.
   score = 0; // # Resets the score.
   scoreDisplay.textContent = "Score: 0"; // # Shows the reset score.
